@@ -30,6 +30,10 @@ export class ActiveAiService {
     return this.aiPlayer.selectAction(state, 0, nearBestTolerance);
   }
 
+  scoreActions(state: GameState): ReadonlyMap<number, number> {
+    return this.aiPlayer.scoreActions(state);
+  }
+
   /** Trains the AI by playing against itself. */
   playSelfPlay(options: SelfPlayOptions): Promise<SelfPlayResult> {
     return new SelfPlayTrainer(this.game, this.aiPlayer).train(options);

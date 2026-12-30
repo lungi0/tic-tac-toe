@@ -1,15 +1,24 @@
 <div class="board">
   @for (displayRow of displayRows(); track displayRow.row) {
     @for (cell of displayRow.cells; track col; let col = $index) {
+      @let prediction = cellPrediction(displayRow.row, col);
       <button
         type="button"
         class="cell"
         [disabled]="!isClickable(cell)"
-        [attr.aria-label]="cellLabel(displayRow.row, col, cell)"
+        [attr.aria-label]="cellLabel(displayRow.row, col, cell, prediction)"
         (click)="onCellClick(displayRow.row, col, cell)"
       >
         @if (cell) {
           <div class="chip" [class.cross]="cell === 1" [class.circle]="cell === -1"></div>
+        } @else if (prediction !== undefined) {
+          <span
+            class="prediction"
+            [class.win]="prediction.outcome === 'win'"
+            [class.loss]="prediction.outcome === 'loss'"
+            aria-hidden="true"
+            >{{ prediction.text }}</span
+          >
         }
       </button>
     }

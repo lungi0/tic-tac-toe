@@ -55,6 +55,7 @@
   <div class="game">
     <app-game-board
       [board]="board()"
+      [movePredictions]="movePredictions()"
       [interactive]="playStore.isHumanTurn()"
       (cellClicked)="onCellClicked($event)"
     />

@@ -7,6 +7,7 @@
 }
 
 .cell {
+  position: relative;
   width: 150px;
   height: 150px;
   background-color: #ddd;
@@ -54,6 +55,22 @@
 }
 .cell:nth-child(9) {
   border-bottom-right-radius: 24px;
+}
+
+.prediction {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 8px;
+  text-align: center;
+  color: black;
+}
+
+.prediction.win {
+  color: #006400;
+}
+
+.prediction.loss {
+  color: #b00020;
 }
 
 .chip {

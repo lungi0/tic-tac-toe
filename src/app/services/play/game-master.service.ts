@@ -50,6 +50,13 @@ export class GameMasterService {
     return this.playStore.status() !== 'playing' && !this.isAiUnavailable();
   }
 
+  /** Predictions for the current board, suspended while an AI operation runs. */
+  movePredictions(): ReadonlyMap<number, number> | undefined {
+    return this.statusStore.isBusy()
+      ? undefined
+      : this.activeAiService.scoreActions(this.playStore.state());
+  }
+
   /**
    * Changes who plays as a participant. Not allowed during a match; clears the board and the
    * score, and gives Player 1 mark 1 again.

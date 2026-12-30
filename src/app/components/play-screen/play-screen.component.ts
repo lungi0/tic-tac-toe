@@ -59,6 +59,7 @@ export class PlayScreen {
 
   // This screen is tic-tac-toe specific, so it knows the shape of the game state.
   protected readonly board = computed(() => stateToBoard(this.playStore.state()));
+  protected readonly movePredictions = computed(() => this.gameMasterService.movePredictions());
 
   protected readonly statusText = computed(() => {
     switch (this.playStore.status()) {

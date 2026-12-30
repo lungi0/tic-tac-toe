@@ -124,14 +124,24 @@ export class AiPlayer implements Player {
       return pickRandom(actions);
     }
 
-    // Try out every legal move on a copy of the board (the real game is not changed). Each try
-    // gives the position right after that move, the "afterstate". The network rates all of them
-    // in one call, from the view of the player about to move: near +1 means "this move should lead
-    // to a win for me", near -1 "to a loss", near 0 "to a draw". scores[i] is the rating of actions[i].
-    const scores = this.network.predict(encodeAfterstates(this.game, state, actions));
+    const scores = this.predictActionScores(state, actions);
     const bestScore = Math.max(...scores);
     const threshold = bestScore - Math.max(nearBestTolerance, TIE_EPSILON);
     return pickRandom(actions.filter((_, index) => scores[index] >= threshold));
+  }
+
+  /** Scores every legal action for the player to move: +1 is a win, -1 a loss, and 0 a draw. */
+  scoreActions(state: GameState): ReadonlyMap<number, number> {
+    const actions = this.game.legalActions(state);
+    if (actions.length === 0) {
+      return new Map();
+    }
+    const scores = this.predictActionScores(state, actions);
+    return new Map(actions.map((action, index) => [action, scores[index]]));
+  }
+
+  private predictActionScores(state: GameState, actions: readonly number[]): number[] {
+    return this.network.predict(encodeAfterstates(this.game, state, actions));
   }
 
   /**
