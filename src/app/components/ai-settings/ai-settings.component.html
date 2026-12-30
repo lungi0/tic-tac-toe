@@ -1,0 +1,263 @@
+<section class="ai-settings">
+  <h1>AI settings</h1>
+  <p class="model-info">
+    {{ modelDescription() }}
+    {{
+      statusStore.hasCheckpoint()
+        ? 'An AI is saved in this browser.'
+        : 'No AI is saved in this browser.'
+    }}
+  </p>
+
+  <fieldset>
+    <legend>Move choice</legend>
+    <div class="counts">
+      <label>
+        Near-best tolerance
+        <input
+          type="number"
+          min="0"
+          [max]="maxNearBestTolerance"
+          step="0.01"
+          required
+          aria-describedby="move-choice-feedback"
+          [ngModel]="nearBestToleranceValue()"
+          [disabled]="statusStore.isBusy()"
+          (ngModelChange)="setNearBestTolerance($event)"
+        />
+      </label>
+    </div>
+    @if (settingsStore.nearBestToleranceError(); as error) {
+      <p id="move-choice-feedback" class="error">{{ error }}</p>
+    } @else {
+      <p id="move-choice-feedback" class="hint">
+        The AI picks at random among the moves it rates within
+        {{ settingsStore.nearBestTolerance() }}
+        of its best move (ratings go from −1 to +1). 0 always picks the best move; larger values
+        give more varied but weaker play. Applies to training and Play.
+      </p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Train by self-play</legend>
+    <div class="presets" role="radiogroup" aria-label="Training preset">
+      @for (preset of presets; track preset.id) {
+        <label>
+          <input
+            type="radio"
+            name="training-preset"
+            [checked]="settingsStore.presetId() === preset.id"
+            [disabled]="statusStore.isBusy()"
+            (change)="applyPreset(preset.id)"
+          />
+          {{ preset.label }} ({{ formatNumber(preset.sessions * preset.gamesPerSession) }} games)
+        </label>
+      }
+      @if (!settingsStore.presetId()) {
+        <span class="custom">Custom</span>
+      }
+    </div>
+
+    <div class="counts">
+      <label>
+        Training sessions
+        <input
+          #sessions
+          type="number"
+          min="1"
+          step="1"
+          [value]="settingsStore.trainingSettings().sessions"
+          [disabled]="statusStore.isBusy()"
+          (input)="setSessions(sessions)"
+        />
+      </label>
+      <label>
+        Games per session
+        <input
+          #gamesPerSession
+          type="number"
+          min="1"
+          step="1"
+          [value]="settingsStore.trainingSettings().gamesPerSession"
+          [disabled]="statusStore.isBusy()"
+          (input)="setGamesPerSession(gamesPerSession)"
+        />
+      </label>
+      <label>
+        Exploration (%)
+        <input
+          type="number"
+          min="0"
+          max="100"
+          step="any"
+          required
+          aria-describedby="training-settings-feedback"
+          [ngModel]="explorationPercent()"
+          [disabled]="statusStore.isBusy()"
+          (ngModelChange)="setExplorationPercent($event)"
+        />
+      </label>
+    </div>
+
+    @if (settingsStore.trainingError(); as error) {
+      <p id="training-settings-feedback" class="error">{{ error }}</p>
+    } @else {
+      <p id="training-settings-feedback" class="hint">
+        {{ formatNumber(settingsStore.totalGames()) }} games against itself, with a
+        {{ explorationPercent() }}% chance per move of choosing a random legal move. The AI trains
+        once after each session and is saved in this browser when training finishes.
+      </p>
+      @if (settingsStore.trainingWarning(); as warning) {
+        <p class="warning">{{ warning }}</p>
+      }
+    }
+
+    <button
+      type="button"
+      class="primary"
+      [disabled]="!canTrain()"
+      (click)="trainingService.train()"
+    >
+      Train
+    </button>
+
+    @if (statusStore.trainingProgress(); as progress) {
+      <progress [value]="progress.sessionsDone" [max]="progress.sessions"></progress>
+    }
+
+    @if (trainingResultRows().length > 0) {
+      <div class="results">
+        <h2>{{ trainingResultsTitle() }}</h2>
+        <dl>
+          @for (row of trainingResultRows(); track row.label) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ formatNumber(row.count) }} ({{ row.percent }})</dd>
+            </div>
+          }
+        </dl>
+        <p class="hint">
+          These self-play results reflect the exploration setting used for this run and are not a
+          measure of playing strength.
+        </p>
+      </div>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Evaluate</legend>
+    <div class="counts">
+      <label>
+        Self-play games
+        <input
+          type="number"
+          min="2"
+          step="1"
+          required
+          aria-describedby="evaluation-feedback"
+          [ngModel]="evaluationSelfPlayGamesValue()"
+          [disabled]="statusStore.isBusy()"
+          (ngModelChange)="setEvaluationSelfPlayGames($event)"
+        />
+      </label>
+      <label>
+        Near-best tolerance
+        <input
+          type="number"
+          min="0"
+          [max]="maxNearBestTolerance"
+          step="0.01"
+          required
+          aria-describedby="evaluation-feedback"
+          [ngModel]="evaluationToleranceValue()"
+          [disabled]="statusStore.isBusy()"
+          (ngModelChange)="setEvaluationTolerance($event)"
+        />
+      </label>
+    </div>
+    @if (settingsStore.evaluationError(); as error) {
+      <p id="evaluation-feedback" class="error">{{ error }}</p>
+    } @else {
+      <p id="evaluation-feedback" class="hint">
+        Tests the active AI without changing it. Without exploration, the AI picks among the moves
+        it rates within {{ settingsStore.evaluationSettings().nearBestTolerance }} of its best move
+        (0 always picks the best move) in
+        {{ formatNumber(settingsStore.evaluationSettings().selfPlayGames) }} games against itself
+        and {{ formatNumber(evaluationRandomGamesPerSide * 2) }} games against a random player, half
+        of them as the starter. More self-play games take longer. These games are never used for
+        training. This tolerance is separate from the one used in training and Play.
+      </p>
+    }
+    <button type="button" [disabled]="!canEvaluate()" (click)="evaluationService.evaluate()">
+      Evaluate
+    </button>
+
+    @if (statusStore.evaluationProgress(); as progress) {
+      <progress [value]="progress.gamesPlayed" [max]="progress.totalGames"></progress>
+    }
+
+    @for (group of evaluationResultGroups(); track group.title) {
+      <div class="results">
+        <h2>{{ group.title }}</h2>
+        <dl>
+          @for (row of group.rows; track row.label) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ formatNumber(row.count) }} ({{ row.percent }})</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    }
+    @if (statusStore.evaluationResults(); as results) {
+      <p class="hint">
+        Evaluated at near-best tolerance {{ results.nearBestTolerance }}. {{ evaluationSummary() }}
+      </p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Saved AI</legend>
+    <div class="actions">
+      <button
+        type="button"
+        [disabled]="!statusStore.canChangeModel() || !statusStore.hasCheckpoint()"
+        (click)="modelsService.load()"
+      >
+        Load
+      </button>
+      <button type="button" [disabled]="!statusStore.canChangeModel()" (click)="confirmReset()">
+        Reset
+      </button>
+      <button
+        type="button"
+        [disabled]="!statusStore.canChangeModel()"
+        (click)="importInput.click()"
+      >
+        Import file…
+      </button>
+      <input
+        #importInput
+        type="file"
+        accept=".json,application/json"
+        hidden
+        (change)="importFile(importInput)"
+      />
+      <button type="button" [disabled]="statusStore.isBusy()" (click)="exportFile()">
+        Export file
+      </button>
+    </div>
+    <p class="hint">
+      Load restores the AI saved in this browser. Reset deletes it and starts an untrained AI.
+    </p>
+  </fieldset>
+
+  <div class="status" role="status" aria-live="polite">
+    @if (operationText()) {
+      <p>{{ operationText() }}</p>
+    } @else if (statusStore.lastOutcome(); as outcome) {
+      <p [class]="outcome.type">{{ outcome.text }}</p>
+    }
+  </div>
+</section>

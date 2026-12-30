@@ -1,0 +1,85 @@
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 150px);
+  grid-template-rows: repeat(3, 150px);
+  gap: 7px;
+  justify-content: center;
+}
+
+.cell {
+  width: 150px;
+  height: 150px;
+  background-color: #ddd;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: content-box;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+
+  border-bottom: 7px solid black;
+  border-right: 7px solid black;
+}
+
+.cell:enabled {
+  cursor: pointer;
+}
+
+.cell:enabled:hover {
+  background-color: #ccc;
+}
+
+.cell:focus-visible {
+  outline: 4px solid #1a73e8;
+  outline-offset: -4px;
+}
+
+.cell:nth-child(3n) {
+  border-right: none;
+}
+.cell:nth-child(n + 7):nth-child(n - 9) {
+  border-bottom: none;
+}
+
+.cell:nth-child(1) {
+  border-top-left-radius: 24px;
+}
+.cell:nth-child(3) {
+  border-top-right-radius: 24px;
+}
+.cell:nth-child(7) {
+  border-bottom-left-radius: 24px;
+}
+.cell:nth-child(9) {
+  border-bottom-right-radius: 24px;
+}
+
+.chip {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+}
+
+.chip.cross:before,
+.chip.cross:after {
+  position: absolute;
+  left: 30px;
+  top: -10px;
+  content: ' ';
+  height: 90px;
+  width: 7px;
+  background-color: blue;
+}
+.chip.cross:before {
+  transform: rotate(45deg);
+}
+.chip.cross:after {
+  transform: rotate(-45deg);
+}
+
+.chip.circle {
+  border: 7px solid red;
+}

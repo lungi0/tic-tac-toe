@@ -1,0 +1,63 @@
+<section class="play-screen">
+  <div class="matchup">
+    @for (participant of participants; track participant) {
+      <label>
+        {{ participantLabel(participant) }}
+        <select
+          #select
+          [disabled]="playStore.status() === 'playing'"
+          (change)="onPlayerChange(participant, select)"
+        >
+          @for (option of playerOptions; track option.kind) {
+            <option
+              [value]="option.kind"
+              [selected]="playStore.participantKind(participant) === option.kind"
+            >
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+
+    @if (playStore.status() === 'playing') {
+      <button type="button" (click)="gameMasterService.stopMatch()">Stop match</button>
+    } @else {
+      <button
+        type="button"
+        class="primary"
+        [disabled]="!canStart()"
+        (click)="gameMasterService.startMatch()"
+      >
+        {{ playStore.status() === 'idle' ? 'Start' : 'Rematch' }}
+      </button>
+    }
+  </div>
+
+  @if (playStore.isComputerVsComputer()) {
+    <label class="move-delay">
+      Delay between moves
+      <input
+        #moveDelay
+        type="range"
+        min="0"
+        [max]="maxMoveDelayMs"
+        [step]="moveDelayStepMs"
+        [value]="playStore.computerVsComputerDelayMs()"
+        (input)="onMoveDelayChange(moveDelay)"
+      />
+      <output>{{ moveDelayLabel() }}</output>
+    </label>
+  }
+
+  <p class="status" role="status" aria-live="polite">{{ statusText() }}</p>
+
+  <div class="game">
+    <app-game-board
+      [board]="board()"
+      [interactive]="playStore.isHumanTurn()"
+      (cellClicked)="onCellClicked($event)"
+    />
+    <app-scoreboard [score]="playStore.score()" />
+  </div>
+</section>

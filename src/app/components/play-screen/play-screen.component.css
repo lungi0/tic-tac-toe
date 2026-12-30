@@ -1,0 +1,47 @@
+.matchup {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.matchup select {
+  margin-left: 6px;
+  font: inherit;
+}
+
+button {
+  padding: 6px 16px;
+  font: inherit;
+}
+
+button.primary {
+  font-weight: bold;
+}
+
+.move-delay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.move-delay output {
+  min-width: 3.5em;
+}
+
+.status {
+  text-align: center;
+  min-height: 1.5em;
+  font-size: 1.1rem;
+}
+
+.game {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 32px;
+}

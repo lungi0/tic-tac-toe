@@ -1,0 +1,26 @@
+<nav class="screen-nav" aria-label="Screens">
+  <button
+    type="button"
+    [class.active]="screen() === 'ai-settings'"
+    [attr.aria-current]="screen() === 'ai-settings' ? 'page' : null"
+    (click)="selectScreen('ai-settings')"
+  >
+    AI settings
+  </button>
+  <button
+    type="button"
+    [class.active]="screen() === 'play'"
+    [attr.aria-current]="screen() === 'play' ? 'page' : null"
+    (click)="selectScreen('play')"
+  >
+    Play
+  </button>
+</nav>
+
+<main>
+  @if (screen() === 'ai-settings') {
+    <app-ai-settings />
+  } @else {
+    <app-play-screen />
+  }
+</main>

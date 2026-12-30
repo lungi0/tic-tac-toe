@@ -1,0 +1,20 @@
+.screen-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 24px;
+}
+
+.screen-nav button {
+  padding: 8px 20px;
+  font: inherit;
+  border: 2px solid #333;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+.screen-nav button.active {
+  background: #333;
+  color: white;
+}

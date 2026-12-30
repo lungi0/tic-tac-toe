@@ -1,0 +1,17 @@
+<div class="board">
+  @for (displayRow of displayRows(); track displayRow.row) {
+    @for (cell of displayRow.cells; track col; let col = $index) {
+      <button
+        type="button"
+        class="cell"
+        [disabled]="!isClickable(cell)"
+        [attr.aria-label]="cellLabel(displayRow.row, col, cell)"
+        (click)="onCellClick(displayRow.row, col, cell)"
+      >
+        @if (cell) {
+          <div class="chip" [class.cross]="cell === 1" [class.circle]="cell === -1"></div>
+        }
+      </button>
+    }
+  }
+</div>
