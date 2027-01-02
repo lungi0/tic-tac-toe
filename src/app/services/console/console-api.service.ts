@@ -70,6 +70,12 @@ export class ConsoleApiService {
       set explorationRate(rate: number) {
         settingsStore.updateTraining({ explorationRate: rate });
       },
+      get learningRate() {
+        return settingsStore.trainingSettings().learningRate;
+      },
+      set learningRate(rate: number) {
+        settingsStore.updateTraining({ learningRate: rate });
+      },
       get evaluationTolerance() {
         return settingsStore.evaluationSettings().nearBestTolerance;
       },

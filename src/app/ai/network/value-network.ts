@@ -37,6 +37,8 @@ export interface TrainingMetrics {
  */
 export class ValueNetwork {
   private readonly model: tf.LayersModel;
+  /** Undefined for a network that only predicts (the target network). */
+  private learningRate: number | undefined;
 
   constructor({ inputSize, hiddenLayers, learningRate }: ValueNetworkOptions) {
     // "dense" means every input is connected to every unit of the layer. The hidden layers sit
@@ -55,14 +57,24 @@ export class ValueNetwork {
     this.model = tf.sequential({ layers });
 
     if (learningRate !== undefined) {
-      // Adam is a common method for adjusting the weights; the learning rate controls the step
-      // size. "meanSquaredError" is the error to reduce: the average of (prediction − target)².
-      this.model.compile({
-        optimizer: tf.train.adam(learningRate),
-        loss: 'meanSquaredError',
-        metrics: [meanAbsValueError],
-      });
+      this.compile(learningRate);
     }
+  }
+
+  /**
+   * Changes the step size of future weight updates. Starts a new optimizer, so Adam's running
+   * averages of past updates start over; the weights are kept. Does nothing if the rate is
+   * unchanged.
+   */
+  setLearningRate(learningRate: number): void {
+    if (this.learningRate === undefined) {
+      throw new Error('This network only predicts and has no learning rate.');
+    }
+    if (learningRate === this.learningRate) {
+      return;
+    }
+    this.model.optimizer.dispose();
+    this.compile(learningRate);
   }
 
   /** Scores several positions at once: one input row per position, one score per row. */
@@ -139,6 +151,17 @@ export class ValueNetwork {
     } finally {
       tf.dispose(Object.values(decoded));
     }
+  }
+
+  private compile(learningRate: number): void {
+    // Adam is a common method for adjusting the weights; the learning rate controls the step
+    // size. "meanSquaredError" is the error to reduce: the average of (prediction − target)².
+    this.model.compile({
+      optimizer: tf.train.adam(learningRate),
+      loss: 'meanSquaredError',
+      metrics: [meanAbsValueError],
+    });
+    this.learningRate = learningRate;
   }
 
   /** Frees TensorFlow memory (on the GPU in the browser). The network can't be used afterwards. */

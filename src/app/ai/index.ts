@@ -30,6 +30,8 @@
  *   values, and any it leaves out come from `DEFAULT_AI_PLAYER_CONFIG`.
  * - `RandomPlayer`: plays random legal moves; an opponent for Play and evaluation, never for training.
  * - `SelfPlayTrainer`: runs the self-play and training loop.
+ * - `SelfPlayWorkerPool` and `hostSelfPlayWorker`: optional; play the self-play games in Web
+ *   Workers (see `SelfPlayTrainer`).
  * - `Evaluator`: measures the AI without changing it.
  * - `ModelFileCodec`: turns a trained AI into JSON text and back.
  */
@@ -66,6 +68,9 @@ export type { Player } from './players/player';
 export { RandomPlayer } from './players/random-player';
 export type { ReplayGame } from './network/replay-buffer';
 export { SelfPlayTrainer } from './training/self-play';
+export { SelfPlayWorkerPool } from './training/self-play-worker-pool';
+export type { SelfPlayWorker } from './training/self-play-worker-pool';
+export { hostSelfPlayWorker } from './training/self-play-worker-host';
 export type {
   SelfPlayOptions,
   SelfPlayProgress,

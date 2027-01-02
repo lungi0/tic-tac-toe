@@ -1,5 +1,4 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { DEFAULT_NEAR_BEST_TOLERANCE } from '../../ai';
 import { AI_PLAYER_CONFIG, GAME_DEFINITION } from '../../game/game-token';
 import {
   DEFAULT_EVALUATION_SETTINGS,
@@ -8,6 +7,7 @@ import {
 } from '../../settings/evaluation-settings';
 import { validateNearBestTolerance } from '../../settings/near-best-tolerance';
 import {
+  DEFAULT_MOVE_CHOICE_TOLERANCE,
   DEFAULT_TRAINING_SETTINGS,
   findPresetId,
   totalGames,
@@ -28,7 +28,7 @@ export class AiSettingsStoreService {
   private readonly aiConfig = inject(AI_PLAYER_CONFIG);
   private readonly _trainingSettings = signal<TrainingSettings>(DEFAULT_TRAINING_SETTINGS);
   private readonly _evaluationSettings = signal<EvaluationSettings>(DEFAULT_EVALUATION_SETTINGS);
-  private readonly _nearBestTolerance = signal(DEFAULT_NEAR_BEST_TOLERANCE);
+  private readonly _nearBestTolerance = signal(DEFAULT_MOVE_CHOICE_TOLERANCE);
 
   readonly trainingSettings = this._trainingSettings.asReadonly();
   readonly evaluationSettings = this._evaluationSettings.asReadonly();

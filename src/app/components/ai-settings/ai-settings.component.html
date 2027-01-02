@@ -98,6 +98,20 @@
           (ngModelChange)="setExplorationPercent($event)"
         />
       </label>
+      <label>
+        Learning rate
+        <input
+          type="number"
+          min="0"
+          [max]="maxLearningRate"
+          step="any"
+          required
+          aria-describedby="training-settings-feedback"
+          [ngModel]="learningRateValue()"
+          [disabled]="statusStore.isBusy()"
+          (ngModelChange)="setLearningRate($event)"
+        />
+      </label>
     </div>
 
     @if (settingsStore.trainingError(); as error) {
@@ -106,12 +120,59 @@
       <p id="training-settings-feedback" class="hint">
         {{ formatNumber(settingsStore.totalGames()) }} games against itself, with a
         {{ explorationPercent() }}% chance per move of choosing a random legal move. The AI trains
-        once after each session and is saved in this browser when training finishes.
+        once after each session, with learning rate {{ learningRateValue() }} (smaller values learn
+        more slowly but more steadily), and is saved in this browser when training finishes.
       </p>
       @if (settingsStore.trainingWarning(); as warning) {
         <p class="warning">{{ warning }}</p>
       }
     }
+
+    <details class="training-plan">
+      <summary>Suggested training plan</summary>
+      <p class="hint">
+        Not measured yet. Train with a higher near-best tolerance than you play with, so every move
+        the AI may choose in Play has also been tried in training. The defaults on this screen are
+        phase 1.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Phase</th>
+            <th scope="col">Games</th>
+            <th scope="col">Exploration</th>
+            <th scope="col">Near-best tolerance</th>
+            <th scope="col">Learning rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of trainingPlanRows; track row.name) {
+            <tr>
+              <th scope="row">{{ row.name }}</th>
+              <td>{{ row.games }}</td>
+              <td>{{ row.exploration }}</td>
+              <td>{{ row.nearBestTolerance }}</td>
+              <td>{{ row.learningRate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <ul class="hint">
+        <li>
+          Training and Play share the near-best tolerance: set it to
+          {{ trainingPlanPlayTolerance }} before playing.
+        </li>
+        <li>
+          After each phase, run Evaluate with its tolerance set to {{ trainingPlanPlayTolerance }}
+          and export the AI. Keep the best export, not the last one.
+        </li>
+        <li>
+          Keep exploration up in the last phase: the AI only remembers its latest games and would
+          forget rare positions.
+        </li>
+        <li>More games are not better by themselves.</li>
+      </ul>
+    </details>
 
     <button
       type="button"

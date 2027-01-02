@@ -12,7 +12,22 @@ import { AiTrainingService } from '../../services/ai/ai-training.service';
 import { AiSettingsStoreService } from '../../services/store/ai-settings-store.service';
 import { AiStatusStoreService } from '../../services/store/ai-status-store.service';
 import { EVALUATION_RANDOM_GAMES_PER_SIDE } from '../../settings/evaluation-settings';
-import { TRAINING_PRESETS, type TrainingPresetId } from '../../settings/training-settings';
+import {
+  MAX_LEARNING_RATE,
+  TRAINING_PLAN,
+  TRAINING_PLAN_PLAY_TOLERANCE,
+  TRAINING_PRESETS,
+  type TrainingPlanPhase,
+  type TrainingPresetId,
+} from '../../settings/training-settings';
+
+interface TrainingPlanRow {
+  name: string;
+  games: string;
+  exploration: string;
+  nearBestTolerance: number;
+  learningRate: number;
+}
 
 interface ResultRow {
   label: string;
@@ -40,6 +55,9 @@ export class AiSettingsScreen {
   protected readonly presets = TRAINING_PRESETS;
   protected readonly evaluationRandomGamesPerSide = EVALUATION_RANDOM_GAMES_PER_SIDE;
   protected readonly maxNearBestTolerance = MAX_NEAR_BEST_TOLERANCE;
+  protected readonly maxLearningRate = MAX_LEARNING_RATE;
+  protected readonly trainingPlanRows = TRAINING_PLAN.map(toTrainingPlanRow);
+  protected readonly trainingPlanPlayTolerance = TRAINING_PLAN_PLAY_TOLERANCE;
 
   protected readonly canTrain = computed(
     () =>
@@ -55,6 +73,11 @@ export class AiSettingsScreen {
   protected readonly explorationPercent = computed(() => {
     const rate = this.settingsStore.trainingSettings().explorationRate;
     return Number.isFinite(rate) ? Number((rate * 100).toPrecision(15)) : null;
+  });
+
+  protected readonly learningRateValue = computed(() => {
+    const rate = this.settingsStore.trainingSettings().learningRate;
+    return Number.isFinite(rate) ? rate : null;
   });
 
   protected readonly nearBestToleranceValue = computed(() => {
@@ -147,6 +170,10 @@ export class AiSettingsScreen {
     this.settingsStore.updateTraining({ explorationRate: percent === null ? NaN : percent / 100 });
   }
 
+  protected setLearningRate(rate: number | null): void {
+    this.settingsStore.updateTraining({ learningRate: rate ?? NaN });
+  }
+
   protected setNearBestTolerance(tolerance: number | null): void {
     this.settingsStore.setNearBestTolerance(tolerance ?? NaN);
   }
@@ -182,6 +209,17 @@ export class AiSettingsScreen {
       downloadTextFile(exported.fileName, exported.content);
     }
   }
+}
+
+function toTrainingPlanRow(phase: TrainingPlanPhase, index: number): TrainingPlanRow {
+  const games = phase.sessions * phase.gamesPerSession;
+  return {
+    name: `${index + 1}. ${phase.name}`,
+    games: `${formatNumber(games)} (${formatNumber(phase.sessions)} × ${formatNumber(phase.gamesPerSession)})`,
+    exploration: `${Number((phase.explorationRate * 100).toPrecision(15))}%`,
+    nearBestTolerance: phase.nearBestTolerance,
+    learningRate: phase.learningRate,
+  };
 }
 
 function toResultRows(results: SelfPlayResults): ResultRow[] {

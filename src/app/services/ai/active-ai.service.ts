@@ -5,6 +5,7 @@ import {
   Evaluator,
   RandomPlayer,
   SelfPlayTrainer,
+  SelfPlayWorkerPool,
   type EvaluationOptions,
   type EvaluationResult,
   type SavedModel,
@@ -12,6 +13,7 @@ import {
   type SelfPlayResult,
 } from '../../ai';
 import { AI_PLAYER_CONFIG, GAME_DEFINITION } from '../../game/game-token';
+import { SELF_PLAY_WORKER_COUNT } from '../../settings/training-settings';
 
 /**
  * Owns the AI used for training, evaluation, and Play. The AI itself never leaves this
@@ -34,9 +36,9 @@ export class ActiveAiService {
     return this.aiPlayer.scoreActions(state);
   }
 
-  /** Trains the AI by playing against itself. */
+  /** Trains the AI by playing against itself, in Web Workers when the browser has them. */
   playSelfPlay(options: SelfPlayOptions): Promise<SelfPlayResult> {
-    return new SelfPlayTrainer(this.game, this.aiPlayer).train(options);
+    return new SelfPlayTrainer(this.game, this.aiPlayer, createWorkerPool()).train(options);
   }
 
   /** Tests the AI against itself and a random player, without changing it. */
@@ -88,4 +90,15 @@ export class ActiveAiService {
     this.aiPlayer = aiPlayer;
     previous.dispose();
   }
+}
+
+function createWorkerPool(): SelfPlayWorkerPool | undefined {
+  if (typeof Worker === 'undefined') {
+    return undefined;
+  }
+  return new SelfPlayWorkerPool(
+    () =>
+      new Worker(new URL('../../workers/self-play.worker', import.meta.url), { type: 'module' }),
+    SELF_PLAY_WORKER_COUNT,
+  );
 }

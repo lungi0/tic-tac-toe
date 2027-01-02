@@ -45,11 +45,13 @@ export class AiTrainingService {
   }
 
   private playSelfPlaySessions(): Promise<SelfPlayResult> {
-    const { sessions, gamesPerSession, explorationRate } = this.settingsStore.trainingSettings();
+    const { sessions, gamesPerSession, explorationRate, learningRate } =
+      this.settingsStore.trainingSettings();
     return this.activeAiService.playSelfPlay({
       sessions,
       gamesPerSession,
       explorationRate,
+      learningRate,
       nearBestTolerance: this.settingsStore.nearBestTolerance(),
       onFit: logTrainingMetrics,
       onProgress: (progress) => this.statusStore.trainingProgressed(progress),

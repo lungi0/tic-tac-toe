@@ -79,8 +79,24 @@ export class AiPlayer implements Player {
     this.targetNetwork.dispose();
   }
 
+  /**
+   * Changes the learning rate used by future training steps, e.g. a lower one to settle a
+   * trained AI. Starts with `config.learningRate`.
+   */
+  setLearningRate(learningRate: number): void {
+    if (!(learningRate > 0 && Number.isFinite(learningRate))) {
+      throw new Error('The learning rate must be a number greater than 0.');
+    }
+    this.network.setLearningRate(learningRate);
+  }
+
   exportWeights(): Promise<ModelWeights> {
     return this.network.exportWeights();
+  }
+
+  /** Replaces the network's weights, e.g. in a worker that only plays with the latest weights. */
+  loadWeights(weights: ModelWeights): void {
+    this.network.loadWeights(weights);
   }
 
   exportReplayGames(): ReplayGame[] {

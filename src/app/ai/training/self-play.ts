@@ -3,6 +3,8 @@ import type { GameDefinition, GameResult, Mark } from '../game/game-definition';
 import { alternatingStarter, playGame } from '../game/play-game';
 import { yieldToEventLoop } from '../utils/event-loop';
 import type { TrainingMetrics } from '../network/value-network';
+import type { PlayedGame } from './self-play-worker-protocol';
+import type { SelfPlayWorkerPool } from './self-play-worker-pool';
 
 export interface SelfPlayOptions {
   sessions: number;
@@ -10,6 +12,8 @@ export interface SelfPlayOptions {
   explorationRate: number;
   /** See AiPlayer.selectAction(). */
   nearBestTolerance: number;
+  /** Applied to the AI before the first session; leave out to keep its current learning rate. */
+  learningRate?: number;
   /** Called after every session, once the session's training step has run. */
   onProgress?: (progress: SelfPlayProgress) => void;
   onFit?: (metrics: TrainingMetrics) => void;
@@ -40,28 +44,38 @@ export interface SelfPlayResult {
 /**
  * Trains an AI player by letting it play both sides. Each session plays some games, then
  * trains once. No UI and no delays; yields to the event loop after every session.
+ *
+ * With a worker pool, the games of a session are played by the workers at the same time, using
+ * the weights the AI had when the session started, and the trainer records them afterwards.
+ * Without a pool, the AI plays them itself. Both give the same kind of training data, because
+ * the weights only change once per session, after its games.
  */
 export class SelfPlayTrainer {
   constructor(
     private readonly game: GameDefinition,
     private readonly aiPlayer: AiPlayer,
+    /** Stopped when training ends. */
+    private readonly workerPool?: SelfPlayWorkerPool,
   ) {}
 
   async train(options: SelfPlayOptions): Promise<SelfPlayResult> {
+    try {
+      if (options.learningRate !== undefined) {
+        this.aiPlayer.setLearningRate(options.learningRate);
+      }
+      return await this.runSessions(options);
+    } finally {
+      this.workerPool?.terminate();
+    }
+  }
+
+  private async runSessions(options: SelfPlayOptions): Promise<SelfPlayResult> {
     let gamesPlayed = 0;
     let trainingSteps = 0;
     const results: SelfPlayResults = { starterWins: 0, secondPlayerWins: 0, draws: 0 };
     for (let session = 1; session <= options.sessions; session++) {
-      for (let i = 0; i < options.gamesPerSession; i++) {
-        const starter = alternatingStarter(gamesPlayed);
-        const winner = this.playTrainingGame(
-          starter,
-          options.explorationRate,
-          options.nearBestTolerance,
-        );
-        countResult(results, starter, winner);
-        gamesPlayed++;
-      }
+      await this.playSession(gamesPlayed, options, results);
+      gamesPlayed += options.gamesPerSession;
       if (await this.aiPlayer.train(options.onFit)) {
         trainingSteps++;
       }
@@ -76,6 +90,46 @@ export class SelfPlayTrainer {
     return { gamesPlayed, trainingSteps, results };
   }
 
+  private async playSession(
+    firstGameIndex: number,
+    options: SelfPlayOptions,
+    results: SelfPlayResults,
+  ): Promise<void> {
+    const starters = Array.from({ length: options.gamesPerSession }, (_, i) =>
+      alternatingStarter(firstGameIndex + i),
+    );
+    if (this.workerPool) {
+      await this.playSessionInWorkers(starters, options, results);
+      return;
+    }
+    for (const starter of starters) {
+      const winner = this.playTrainingGame(
+        starter,
+        options.explorationRate,
+        options.nearBestTolerance,
+      );
+      countResult(results, starter, winner);
+    }
+  }
+
+  private async playSessionInWorkers(
+    starters: Mark[],
+    options: SelfPlayOptions,
+    results: SelfPlayResults,
+  ): Promise<void> {
+    const weights = await this.aiPlayer.exportWeights();
+    const games = await this.workerPool!.playGames(
+      weights,
+      starters,
+      options.explorationRate,
+      options.nearBestTolerance,
+    );
+    for (const game of games) {
+      this.recordGame(game);
+      countResult(results, game.starter, game.winner);
+    }
+  }
+
   /** Plays one game with the AI on both sides and records every move for training. */
   playTrainingGame(starter: Mark, explorationRate: number, nearBestTolerance: number): GameResult {
     return playGame(
@@ -84,6 +138,16 @@ export class SelfPlayTrainer {
       (state) => this.aiPlayer.selectAction(state, explorationRate, nearBestTolerance),
       (state, action, nextState) => this.aiPlayer.recordTransition(state, action, nextState),
     );
+  }
+
+  /** Records a game played elsewhere, passing each move's nextState on as the next state. */
+  private recordGame({ starter, actions }: PlayedGame): void {
+    let state = this.game.initialState(starter);
+    for (const action of actions) {
+      const nextState = this.game.applyAction(state, action);
+      this.aiPlayer.recordTransition(state, action, nextState);
+      state = nextState;
+    }
   }
 }
 

@@ -62,14 +62,9 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.css"
-            ],
-            "allowedCommonJsDependencies": [
-              "long",
-              "node-fetch",
-              "seedrandom"
-            ]
+            "styles": ["src/styles.css"],
+            "allowedCommonJsDependencies": ["long", "node-fetch", "seedrandom"],
+            "webWorkerTsConfig": "tsconfig.worker.json"
           },
           "configurations": {
             "production": {
